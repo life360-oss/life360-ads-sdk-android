@@ -273,6 +273,31 @@ class Life360BidResponseTest {
         assertEquals(json, response.winningBidJson)
     }
 
+    @Test
+    fun hb_bidder_isTheDemandPartnerForAnArityBid() {
+        val bid = bidJson("bid1", price = 2.0).put("crid", ARITY_CRID)
+        val response = life360BidResponse(responseJson(JSONArray().put(bid)))
+
+        val targeting = response.winningBid!!.prebid.targeting
+        assertEquals("arity", targeting["hb_bidder"])
+        // Per-bidder keys keep their names and values.
+        assertEquals("nativo", targeting["hb_bidder_nativo"])
+        assertEquals("2.00", targeting["hb_pb_nativo"])
+        // The JSON AppHarbr reads carries the same bidder as the targeting GAM gets.
+        val json = JSONObject(response.winningBidJson!!)
+        assertEquals("arity", json.getJSONObject("ext").getJSONObject("prebid").getJSONObject("targeting").getString("hb_bidder"))
+    }
+
+    @Test
+    fun hb_bidder_staysNativoForOtherDspsAndManagedAds() {
+        listOf("1011_74_18571859", "0-691935", "").forEach { crid ->
+            val bid = bidJson("bid1", price = 2.0).put("crid", crid)
+            val response = life360BidResponse(responseJson(JSONArray().put(bid)))
+
+            assertEquals(crid, "nativo", response.winningBid!!.prebid.targeting["hb_bidder"])
+        }
+    }
+
     private fun winningBidTargetingIn(responseJson: JSONObject): JSONObject? {
         val seatbid = responseJson.getJSONArray("seatbid").getJSONObject(0)
         val bid = seatbid.getJSONArray("bid").getJSONObject(0)
@@ -313,5 +338,9 @@ class Life360BidResponseTest {
             .put("w", width)
             .put("h", height)
             .put("ext", ext)
+    }
+
+    private companion object {
+        const val ARITY_CRID = "102078_2179:580781357666894108"
     }
 }

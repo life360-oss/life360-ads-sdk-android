@@ -80,7 +80,10 @@ class Life360BidResponse(
         targeting["hb_env_nativo"] = "mobile-app"
         targeting["hb_size"] = size
         targeting["hb_size_nativo"] = size
-        targeting["hb_bidder"] = "nativo"
+        // A known demand partner (for example Arity) is reported as its own bidder, so GAM and AppHarbr
+        // can tell it apart. GAM line items target hb_pb and hb_size, not hb_bidder. The per-bidder
+        // `_nativo` keys keep their names either way.
+        targeting["hb_bidder"] = Life360BidExt.getDemandPartner(bid) ?: "nativo"
         targeting["hb_bidder_nativo"] = "nativo"
         targeting["hb_pb"] = price
         targeting["hb_pb_nativo"] = price
