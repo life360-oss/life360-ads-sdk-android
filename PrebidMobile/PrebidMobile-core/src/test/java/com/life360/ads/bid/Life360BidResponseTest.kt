@@ -8,6 +8,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.prebid.mobile.configuration.AdUnitConfiguration
 import org.prebid.mobile.rendering.bidding.data.bid.BidResponse
@@ -274,27 +275,34 @@ class Life360BidResponseTest {
     }
 
     @Test
-    fun hb_bidder_isTheDemandPartnerForAnArityBid() {
+    fun targeting_forAnArityBid_usesArityAsTheBidderInEveryKey() {
         val bid = bidJson("bid1", price = 2.0).put("crid", ARITY_CRID)
         val response = life360BidResponse(responseJson(JSONArray().put(bid)))
 
         val targeting = response.winningBid!!.prebid.targeting
         assertEquals("arity", targeting["hb_bidder"])
-        // Per-bidder keys keep their names and values.
-        assertEquals("nativo", targeting["hb_bidder_nativo"])
-        assertEquals("2.00", targeting["hb_pb_nativo"])
-        // The JSON AppHarbr reads carries the same bidder as the targeting GAM gets.
+        assertEquals("arity", targeting["hb_bidder_arity"])
+        assertEquals("2.00", targeting["hb_pb_arity"])
+        assertEquals("320x50", targeting["hb_size_arity"])
+        assertEquals("mobile-app", targeting["hb_env_arity"])
+        assertTrue(targeting.keys.none { it.endsWith("_nativo") })
+        // The JSON AppHarbr reads carries the same keys as the targeting GAM gets.
         val json = JSONObject(response.winningBidJson!!)
-        assertEquals("arity", json.getJSONObject("ext").getJSONObject("prebid").getJSONObject("targeting").getString("hb_bidder"))
+            .getJSONObject("ext").getJSONObject("prebid").getJSONObject("targeting")
+        assertEquals("arity", json.getString("hb_bidder"))
+        assertEquals("arity", json.getString("hb_bidder_arity"))
+        assertFalse(json.has("hb_bidder_nativo"))
     }
 
     @Test
-    fun hb_bidder_staysNativoForOtherDspsAndManagedAds() {
+    fun targeting_forOtherDemand_usesNativoAsTheBidder() {
         listOf("1011_74_18571859", "0-691935", "").forEach { crid ->
             val bid = bidJson("bid1", price = 2.0).put("crid", crid)
-            val response = life360BidResponse(responseJson(JSONArray().put(bid)))
+            val targeting = life360BidResponse(responseJson(JSONArray().put(bid))).winningBid!!.prebid.targeting
 
-            assertEquals(crid, "nativo", response.winningBid!!.prebid.targeting["hb_bidder"])
+            assertEquals(crid, "nativo", targeting["hb_bidder"])
+            assertEquals(crid, "nativo", targeting["hb_bidder_nativo"])
+            assertEquals(crid, "2.00", targeting["hb_pb_nativo"])
         }
     }
 

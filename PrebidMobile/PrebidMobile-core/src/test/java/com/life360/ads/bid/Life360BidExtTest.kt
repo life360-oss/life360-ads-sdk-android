@@ -116,55 +116,6 @@ class Life360BidExtTest {
 
     // endregion
 
-    // region getDemandPartner / getDspId
-
-    @Test
-    fun getDemandPartner_nullBid_returnsNull() {
-        assertNull(Life360BidExt.getDemandPartner(null as Bid?))
-    }
-
-    @Test
-    fun getDemandPartner_arityCrid_returnsArity() {
-        assertEquals("arity", Life360BidExt.getDemandPartner(bidWithCrid(ARITY_CRID)))
-    }
-
-    @Test
-    fun getDemandPartner_otherDsp_returnsNull() {
-        assertNull(Life360BidExt.getDemandPartner(bidWithCrid("555_2179:580781357666894108")))
-    }
-
-    @Test
-    fun getDemandPartner_managedAd_returnsNull() {
-        assertNull(Life360BidExt.getDemandPartner(bidWithCrid("0-691935")))
-    }
-
-    @Test
-    fun getDemandPartner_missingCrid_returnsNull() {
-        assertNull(Life360BidExt.getDemandPartner(bidWithExt(JSONObject())))
-    }
-
-    @Test
-    fun getDspId_programmaticCrid_returnsPrefixBeforeFirstUnderscore() {
-        assertEquals("102078", Life360BidExt.getDspId(ARITY_CRID))
-        assertEquals("102078", Life360BidExt.getDspId("102078_ext_with_underscores"))
-    }
-
-    @Test
-    fun getDspId_cridWithoutADspId_returnsNull() {
-        listOf(null, "", "0-691935", "102078", "_2179", "102078_", "abc_2179", "10a78_2179", " 102078_2179")
-            .forEach { crid -> assertNull(crid, Life360BidExt.getDspId(crid)) }
-    }
-
-    // endregion
-
-    private fun bidWithCrid(crid: String): Bid {
-        val json = JSONObject()
-            .put("id", "b1")
-            .put("price", 1.0)
-            .put("crid", crid)
-        return Bid.fromJSONObject(json)
-    }
-
     private fun bidWithNativo(nativo: JSONObject): Bid =
         bidWithExt(JSONObject().put("nativo", nativo))
 
@@ -174,9 +125,5 @@ class Life360BidExtTest {
             .put("price", 1.0)
             .put("ext", ext)
         return Bid.fromJSONObject(json)
-    }
-
-    private companion object {
-        const val ARITY_CRID = "102078_2179:580781357666894108"
     }
 }
