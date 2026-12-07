@@ -75,15 +75,19 @@ class Life360BidResponse(
         val size = "${width}x${height}"
         val price = String.format(Locale.US, "%.2f", bid.price)
 
+        // Mirrors Prebid Server: the auction-level keys plus a per-bidder copy suffixed with the bidder,
+        // which is a known demand partner (for example Arity) or nativo. GAM line items target hb_pb
+        // and hb_size only.
+        val bidder = Life360DemandPartner.getBidder(bid)
         val targeting = bid.prebid.targeting
         targeting["hb_env"] = "mobile-app"
-        targeting["hb_env_nativo"] = "mobile-app"
+        targeting["hb_env_$bidder"] = "mobile-app"
         targeting["hb_size"] = size
-        targeting["hb_size_nativo"] = size
-        targeting["hb_bidder"] = "nativo"
-        targeting["hb_bidder_nativo"] = "nativo"
+        targeting["hb_size_$bidder"] = size
+        targeting["hb_bidder"] = bidder
+        targeting["hb_bidder_$bidder"] = bidder
         targeting["hb_pb"] = price
-        targeting["hb_pb_nativo"] = price
+        targeting["hb_pb_$bidder"] = price
     }
 
     private fun applyRendererMeta(bid: Bid) {
