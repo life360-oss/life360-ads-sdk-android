@@ -19,6 +19,7 @@ package org.prebid.mobile.rendering.views.webview;
 import android.app.Activity;
 import android.content.Context;
 import android.util.Log;
+import android.view.animation.Animation;
 import android.view.animation.AnimationUtils;
 import android.widget.FrameLayout;
 import org.json.JSONObject;
@@ -183,6 +184,8 @@ public class PrebidWebViewBanner extends PrebidWebViewBase
     }
 
     protected void swapWebViews() {
+        // Local, not a field: see PrebidWebViewBase.renderAdView (MOB-90879).
+        Animation fadeOutAnimation = null;
         if (getContext() != null) {
             fadeOutAnimation = AnimationUtils.loadAnimation(getContext(), android.R.anim.fade_out);
         }

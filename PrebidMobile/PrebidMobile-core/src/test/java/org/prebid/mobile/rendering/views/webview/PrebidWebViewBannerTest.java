@@ -22,9 +22,11 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Message;
 import android.view.ViewGroup;
+import android.view.animation.Animation;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.mockito.ArgumentCaptor;
 import org.prebid.mobile.api.exceptions.AdException;
 import org.prebid.mobile.configuration.AdUnitConfiguration;
 import org.prebid.mobile.rendering.listeners.WebViewDelegate;
@@ -104,6 +106,26 @@ public class PrebidWebViewBannerTest {
         banner.loadMraidExpandProperties();
 
         verify(mockCallback).onResult(eq(jsonAnswer));
+    }
+
+    @Test
+    public void swapWebViews_DoesNotRetainFadeAnimations() throws IllegalAccessException {
+        WebViewBase frontAdView = mock(WebViewBase.class);
+        WebViewBanner backAdView = mock(WebViewBanner.class);
+        PrebidWebViewBanner spyBanner = spy(banner);
+        doReturn(frontAdView).when(spyBanner).getChildAt(0);
+        doReturn(backAdView).when(spyBanner).getChildAt(1);
+
+        spyBanner.swapWebViews();
+
+        ArgumentCaptor<Animation> fadeOut = ArgumentCaptor.forClass(Animation.class);
+        ArgumentCaptor<Animation> fadeIn = ArgumentCaptor.forClass(Animation.class);
+        verify(frontAdView).startAnimation(fadeOut.capture());
+        verify(backAdView).startAnimation(fadeIn.capture());
+        assertNotNull(fadeOut.getValue());
+        assertNotNull(fadeIn.getValue());
+        HeldReferenceAssertions.assertNoFieldReferences(spyBanner, fadeOut.getValue());
+        HeldReferenceAssertions.assertNoFieldReferences(spyBanner, fadeIn.getValue());
     }
 
     @Test

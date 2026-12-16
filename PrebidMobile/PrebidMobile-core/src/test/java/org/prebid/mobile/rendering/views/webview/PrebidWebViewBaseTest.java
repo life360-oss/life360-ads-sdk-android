@@ -20,10 +20,12 @@ import android.app.Activity;
 import android.content.Context;
 import android.os.Handler;
 import android.view.View;
+import android.view.animation.Animation;
 import android.widget.FrameLayout;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.invocation.InvocationOnMock;
 import org.mockito.stubbing.Answer;
 import org.prebid.mobile.rendering.listeners.WebViewDelegate;
@@ -36,6 +38,7 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.LooperMode;
 
+import static org.junit.Assert.assertNotNull;
 import static org.mockito.Mockito.*;
 import static org.robolectric.annotation.LooperMode.Mode.LEGACY;
 
@@ -107,6 +110,16 @@ public class PrebidWebViewBaseTest {
 
         prebidWebViewBase.renderAdView(mockWebViewBanner);
         verify(mockWebViewBanner).setVisibility(eq(View.VISIBLE));
+    }
+
+    @Test
+    public void renderAdView_DoesNotRetainFadeInAnimation() throws IllegalAccessException {
+        prebidWebViewBase.renderAdView(mockWebViewBanner);
+
+        ArgumentCaptor<Animation> animation = ArgumentCaptor.forClass(Animation.class);
+        verify(mockWebViewBanner).startAnimation(animation.capture());
+        assertNotNull(animation.getValue());
+        HeldReferenceAssertions.assertNoFieldReferences(prebidWebViewBase, animation.getValue());
     }
 
     @Test
