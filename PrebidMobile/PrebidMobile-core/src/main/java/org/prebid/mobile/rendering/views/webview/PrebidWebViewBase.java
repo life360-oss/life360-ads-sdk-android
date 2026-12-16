@@ -65,8 +65,6 @@ public class PrebidWebViewBase extends FrameLayout implements PreloadManager.Pre
 
     protected WebViewBase currentWebViewBase;
 
-    protected Animation fadeInAnimation;
-    protected Animation fadeOutAnimation;
 
     public PrebidWebViewBase(
             Context context,
@@ -210,6 +208,10 @@ public class PrebidWebViewBase extends FrameLayout implements PreloadManager.Pre
             LogUtil.warning(TAG, "WebviewBase is null");
             return;
         }
+        // Keep the animation local (MOB-90879): View.startAnimation() binds the Animation's listener
+        // handler to the attached window's ViewRootImpl. Holding it in a field let pooled views
+        // (ViewPool.sInstance -> plugPlayView) retain the old window and its destroyed Activity.
+        Animation fadeInAnimation = null;
         if (getContext() != null) {
             fadeInAnimation = AnimationUtils.loadAnimation(getContext(), android.R.anim.fade_in);
         }
