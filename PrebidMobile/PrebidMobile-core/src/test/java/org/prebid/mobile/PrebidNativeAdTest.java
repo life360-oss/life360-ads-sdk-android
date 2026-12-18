@@ -320,6 +320,29 @@ public class PrebidNativeAdTest {
         }
     }
 
+    /** Ad-quality SDKs (AppHarbr) scan the bid a native ad was built from, so the ad keeps it. */
+    @Test
+    public void create_keepsTheWinningBidItWasBuiltFrom() {
+        String resource = ResourceUtils.convertResourceToString("PrebidNativeAdTest/Full.json");
+        String cacheId = CacheManager.save(resource, "native-config-id");
+
+        PrebidNativeAd nativeAd = PrebidNativeAd.create(cacheId);
+
+        assertNotNull(nativeAd);
+        assertEquals(resource, nativeAd.getWinningBidJson());
+        assertEquals("test-creative-id-1", nativeAd.getCreativeId());
+        assertEquals("native-config-id", nativeAd.getConfigId());
+    }
+
+    @Test
+    public void create_withoutARecordedConfigId_reportsNone() {
+        PrebidNativeAd nativeAd = nativeAdFromFile("PrebidNativeAdTest/Full.json");
+
+        assertNotNull(nativeAd);
+        assertNull(nativeAd.getConfigId());
+        assertEquals("test-creative-id-1", nativeAd.getCreativeId());
+    }
+
     private PrebidNativeAd nativeAdFromFile(String path) {
         String resource = ResourceUtils.convertResourceToString(path);
         String cacheId = CacheManager.save(resource);

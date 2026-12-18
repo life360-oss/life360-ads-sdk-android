@@ -48,7 +48,7 @@ public class NativeAdUnit extends AdUnit {
                 HashMap<String, String> keywords = response.getTargeting();
                 Util.apply(keywords, adObject);
 
-                String cacheId = CacheManager.save(response.getWinningBidJson());
+                String cacheId = CacheManager.save(response.getWinningBidJson(), configuration.getConfigId());
                 Util.saveCacheId(cacheId, adObject);
 
                 notifyWinEvent(response);
