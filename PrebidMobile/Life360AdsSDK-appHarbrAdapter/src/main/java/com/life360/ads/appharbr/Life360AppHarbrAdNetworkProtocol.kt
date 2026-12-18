@@ -10,6 +10,7 @@ import com.appharbr.sdk.engine.adformat.AdFormat
 import com.life360.ads.Life360Ads
 import com.life360.ads.bid.AdServerType
 import org.prebid.mobile.LogUtil
+import org.prebid.mobile.PrebidNativeAd
 import org.prebid.mobile.api.rendering.BannerView
 import org.prebid.mobile.api.rendering.WebViewProvider
 
@@ -53,6 +54,9 @@ object Life360AppHarbrAdNetworkProtocol : AdQualityAdNetworkProtocol {
         mediationObject: Any,
     ): AdQualityAdNetworkProperties {
         try {
+            if (mediationObject is PrebidNativeAd) {
+                return nativeWinningBid(mediationAdUnitId, adFormat, mediationObject)
+            }
             val bannerView = mediationObject as? BannerView
             if (bannerView == null) {
                 LogUtil.warning(
@@ -101,6 +105,35 @@ object Life360AppHarbrAdNetworkProtocol : AdQualityAdNetworkProtocol {
                 creativeId = ""
             )
         }
+    }
+
+    /**
+     * A native ad reports the bid it was built from. It has no WebView, and only Life360 Ads SDK demand
+     * reaches a [PrebidNativeAd], so the network is always [AdSdk.PREBID_LIFE360]. The values live on
+     * the ad itself, so repeated calls for the same ad return the same bid.
+     */
+    private fun nativeWinningBid(
+        mediationAdUnitId: String,
+        adFormat: AdFormat,
+        nativeAd: PrebidNativeAd,
+    ): AdQualityAdNetworkProperties {
+        LogUtil.debug(
+            TAG,
+            "AppHarbr asked for the winning bid of native ad unit $mediationAdUnitId (crid=${nativeAd.creativeId})"
+        )
+        val bidJson = nativeAd.winningBidJson
+        if (bidJson.isNullOrEmpty()) {
+            LogUtil.warning(TAG, "Native ad has no winning bid to report to AppHarbr")
+        }
+        return AdQualityAdNetworkProperties(
+            mediationAdUnitId,
+            adFormat,
+            AdSdk.PREBID_LIFE360,
+            nativeAd.configId.orEmpty(),
+            AdDataType.JSON,
+            bidJson.orEmpty(),
+            nativeAd.creativeId.orEmpty(),
+        )
     }
 
     override fun onAdBlockedCleanCache(

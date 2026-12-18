@@ -10,6 +10,13 @@ ext {
     artifactFolder = "${buildDir}/generated-artifacts"
     omSdkVersion = "1.6.9"
     omSdkModuleName = "omsdk-android"
+    // AppHarbr is what the appHarbrAdapter module compiles against, and the floor its POM hands to
+    // consumers (scripts/Maven/Life360AdsSDK-appHarbrAdapter-pom.xml). Scanning Prebid *native* ads needs
+    // GeoEdge's native-capable PREBID_LIFE360 release at runtime; the adapter's native path compiles
+    // against this version, so no bump is needed here to ship it. The bump that matters is in the app:
+    // life360_android gradle/libs.versions.toml `app_harbr_version` (+ `app_harbr_life360_adapter_version`).
+    // Bumping this past 2.40 here breaks the build: AppHarbr 2.42+ ships Kotlin 2.1 metadata (and
+    // kotlin-stdlib 2.1.0) that this project's Kotlin 1.8 compiler cannot read.
     appHarbrVersion = "2.40.0"
     appHarbrAdapterVersion = "2.40.0.0"
 }

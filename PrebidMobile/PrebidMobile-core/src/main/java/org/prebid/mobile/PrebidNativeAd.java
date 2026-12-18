@@ -89,6 +89,14 @@ public class PrebidNativeAd {
     @Nullable
     private String privacyUrl;
 
+    /** The winning bid this ad was built from, as the OpenRTB bid JSON; kept for ad-quality scanning. */
+    @Nullable
+    private String winningBidJson;
+    @Nullable
+    private String creativeId;
+    @Nullable
+    private String configId;
+
 
     public static PrebidNativeAd create(String cacheId) {
         String content = CacheManager.get(cacheId);
@@ -107,6 +115,9 @@ public class PrebidNativeAd {
 
                 JSONArray asset = nativeObj.getJSONArray("assets");
                 final PrebidNativeAd ad = new PrebidNativeAd();
+                ad.winningBidJson = content;
+                ad.creativeId = details.optString("crid", null);
+                ad.configId = CacheManager.takeConfigId(cacheId);
                 CacheManager.registerCacheExpiryListener(cacheId, new CacheExpireListenerImpl(ad));
                 for (int i = 0; i < asset.length(); i++) {
                     JSONObject adObject = asset.getJSONObject(i);
@@ -254,6 +265,31 @@ public class PrebidNativeAd {
     @NonNull
     public ArrayList<NativeData> getDataList() {
         return dataList;
+    }
+
+    /**
+     * The winning bid this ad was rendered from, as the OpenRTB bid JSON, or null if unknown.
+     * Ad-quality SDKs (AppHarbr) scan this; it is the same value on every call.
+     */
+    @Nullable
+    public String getWinningBidJson() {
+        return winningBidJson;
+    }
+
+    /**
+     * The `crid` of the winning bid, or null if the bid carried none.
+     */
+    @Nullable
+    public String getCreativeId() {
+        return creativeId;
+    }
+
+    /**
+     * The Prebid config id of the request this ad answered, or null if it was not recorded.
+     */
+    @Nullable
+    public String getConfigId() {
+        return configId;
     }
 
     public String getClickUrl() {

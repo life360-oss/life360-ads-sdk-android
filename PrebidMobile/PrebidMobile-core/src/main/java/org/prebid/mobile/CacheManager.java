@@ -35,17 +35,30 @@ public class CacheManager {
     private static HashMap<String, String> savedValues = new HashMap<>();
     private static HashMap<String, Long> expiryIntervalMap = new HashMap<>();
     private static HashMap<String, CacheExpiryListener> cacheExpiryListenerMap = new HashMap<>();
+    /** Prebid config id of the request each cached bid answered, so a native ad can report it. */
+    private static HashMap<String, String> configIds = new HashMap<>();
     private static Handler handler = new Handler(Looper.getMainLooper());
 
     public static String save(String content) {
+        return save(content, null);
+    }
+
+    /**
+     * Caches a winning bid together with the Prebid config id of the request it answered.
+     */
+    public static String save(String content, @Nullable String configId) {
         if (!TextUtils.isEmpty(content)) {
             final String cacheId = "Prebid_" + UUID.randomUUID().toString();
             savedValues.put(cacheId, content);
+            if (configId != null) {
+                configIds.put(cacheId, configId);
+            }
             handler.postDelayed(() -> {
                 if (cacheExpiryListenerMap.containsKey(cacheId)) {
                     cacheExpiryListenerMap.remove(cacheId).onCacheExpired();
                 }
                 savedValues.remove(cacheId);
+                configIds.remove(cacheId);
             }, getExpiryInterval(cacheId));
             return cacheId;
         } else {
@@ -66,6 +79,7 @@ public class CacheManager {
         savedValues.clear();
         cacheExpiryListenerMap.clear();
         expiryIntervalMap.clear();
+        configIds.clear();
     }
 
     /**
@@ -74,6 +88,14 @@ public class CacheManager {
     @Nullable
     protected static String get(String cacheId) {
         return savedValues.remove(cacheId);
+    }
+
+    /**
+     * Return, and forget, the config id the bid under this cache id was requested with.
+     */
+    @Nullable
+    protected static String takeConfigId(String cacheId) {
+        return configIds.remove(cacheId);
     }
 
     protected static void registerCacheExpiryListener(String cacheId, CacheExpiryListener expiryListener) {

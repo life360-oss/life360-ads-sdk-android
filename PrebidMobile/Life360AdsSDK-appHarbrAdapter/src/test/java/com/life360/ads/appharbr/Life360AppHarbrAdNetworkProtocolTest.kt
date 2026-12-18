@@ -13,10 +13,13 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
+import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.`when`
+import org.prebid.mobile.CacheManager
+import org.prebid.mobile.PrebidNativeAd
 import org.prebid.mobile.api.rendering.BannerView
 import org.prebid.mobile.api.rendering.DisplayView
 import org.prebid.mobile.configuration.AdUnitConfiguration
@@ -32,6 +35,11 @@ class Life360AppHarbrAdNetworkProtocolTest {
     private val protocol = Life360AppHarbrAdNetworkProtocol
 
     private val context: Context get() = RuntimeEnvironment.getApplication()
+
+    @After
+    fun clearNativeCache() {
+        CacheManager.clear()
+    }
 
     /** AppHarbr attributes scans to the Life360 product version, not the upstream Prebid version. */
     @Test
@@ -180,6 +188,56 @@ class Life360AppHarbrAdNetworkProtocolTest {
         val properties = protocol.getWinningBid("mediation-unit", AdFormat.BANNER, "not an ad view")
 
         assertNotNull(properties.adNetwork)
+    }
+
+    /**
+     * A native ad reports the bid it was built from, always as PREBID_LIFE360 and with no WebView —
+     * the contract GeoEdge's native PREBID_LIFE360 support expects.
+     */
+    @Test
+    fun getWinningBid_reportsTheNativeAdsOwnBid() {
+        val bidJson = nativeBidJson(crid = "native-creative")
+        val nativeAd = nativeAd(bidJson, configId = "native-config")
+
+        val properties = protocol.getWinningBid("native-mediation-unit", AdFormat.NATIVE, nativeAd)
+
+        assertEquals("native-mediation-unit", properties.mediationAdUnitId)
+        assertEquals(AdFormat.NATIVE, properties.adFormat)
+        assertEquals(AdSdk.PREBID_LIFE360, properties.adNetwork)
+        assertEquals("native-config", properties.adNetworkUnitId)
+        assertEquals(AdDataType.JSON, properties.contentType)
+        assertEquals(bidJson, properties.content)
+        assertEquals("native-creative", properties.creativeId)
+        assertNull(properties.webViewRef)
+    }
+
+    /** AppHarbr may ask more than once for the same ad; it must get the same bid each time. */
+    @Test
+    fun getWinningBid_reportsTheSameNativeBidOnEveryCall() {
+        val nativeAd = nativeAd(nativeBidJson(crid = "native-creative"), configId = "native-config")
+
+        val first = protocol.getWinningBid("native-mediation-unit", AdFormat.NATIVE, nativeAd)
+        val second = protocol.getWinningBid("native-mediation-unit", AdFormat.NATIVE, nativeAd)
+
+        assertEquals(first.content, second.content)
+        assertEquals(first.creativeId, second.creativeId)
+        assertEquals(first.adNetworkUnitId, second.adNetworkUnitId)
+    }
+
+    private fun nativeAd(bidJson: String, configId: String?): PrebidNativeAd {
+        val cacheId = CacheManager.save(bidJson, configId)
+        return requireNotNull(PrebidNativeAd.create(cacheId)) { "fixture bid did not parse as a native ad" }
+    }
+
+    private fun nativeBidJson(crid: String): String {
+        val adm = """{"ver":"1.2","assets":[{"id":1,"title":{"text":"Native title"}}],"link":{"url":"https://example.com"}}"""
+        return org.json.JSONObject()
+            .put("id", "bid-id")
+            .put("impid", "imp-id")
+            .put("price", 1.0)
+            .put("crid", crid)
+            .put("adm", adm)
+            .toString()
     }
 
     private fun bannerViewWinning(
